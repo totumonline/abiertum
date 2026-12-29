@@ -1,0 +1,30 @@
+<!--##########
+main
+##########-->
+
+<section class="catalog--categories">
+  <nav>
+    <ul>
+      {__list_subcategories}
+    </ul>
+  </nav>
+</section>
+
+<!--##########
+__list_subcategories
+##########-->
+
+<li>
+  <a href="{subcategory_link}">
+    {__subcategory_image}
+    <div class="catalog--categories--category-name">{subcategory_title}</div>
+  </a>
+</li>
+
+<!--##########
+__subcategory_image
+##########-->
+
+<div class="catalog--categories--category-image">
+  <img src="{subcategory_image_url}" alt="{subcategory_image_alt}">
+</div>

@@ -1,0 +1,30 @@
+# the program is kept packed: bin/totum-core.xz
+/bin/totum-core
+/bin/totum-core.old
+
+# of the installation itself
+/Conf.toml
+/Crypto.key
+/Totum.license
+/Totum.license-test
+/CalculateExtensions.php
+/FPM.totum.php.ini
+/CLI.totum.php.ini
+/http/interfaces/*
+!/http/interfaces/b2m
+/http/fls/*/
+/http/seo/
+/secureFiles/
+/totumTmpfiles/
+/myLogs/
+/copies/
+.idea
+.DS_Store
+
+# the storefront: what the shop makes itself, every host has its own folder
+/interfaces/*/elements/dynamic/
+/interfaces/*/public/fetch/dynamic/
+
+# the base is kept packed: ip2location/db3.zip
+/ip2location/*
+!/ip2location/*.zip
