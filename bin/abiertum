@@ -1,0 +1,60 @@
+#!/bin/bash
+# bin/abiertum: commands of the shop for the console, from any folder. Everything else is bin/totum.
+#   git-update [--force]   takes the new version from GitHub, starts the core again, updates the system tables of all the schemas
+#                          and the shop in the schemas that have it
+set -euo pipefail
+root=$(dirname "$(dirname "$(readlink -f "$0")")")
+branch=main
+export_file=install/b2m_update.json.gz.ttm
+
+fail() { echo "$*" >&2; exit 1; }
+major() { sed 's/[^0-9].*//;q'; }
+
+# there can be schemas without the shop: it is not loaded into them
+load_shop() {
+    local schemas schema found excluded=
+    schemas=$(bin/totum schemas-list) || return 1
+    for schema in $schemas; do
+        found=$(bin/totum exec -s "$schema" --user=service - <<< "=: select(table: 'tables'; field: 'id'; where: 'name' = \"b2m___items\")") || return 1
+        if [ -z "$found" ] || [ "$found" = null ]; then excluded+="${excluded:+,}$schema"; fi
+    done
+    bin/totum schemas-update ${excluded:+"--exclude=$excluded"} "$export_file"
+}
+
+git_update() {
+    local force=${1:-} old new excluded
+    cd "$root"
+    [ "$(id -un)" = "$(stat -c %U .)" ] || fail "Update as the user $(stat -c %U .), not as $(id -un)."
+    git fetch -q origin "$branch" || fail "The new version is not received from GitHub."
+    old=$(cat B2M_VERSION)
+    new=$(git show FETCH_HEAD:B2M_VERSION)
+    if [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] && [ "$force" != --force ]; then
+        echo "B2M $old is the last version."
+        return
+    fi
+    if [ "$(echo "$old" | major)" != "$(echo "$new" | major)" ] && [ "$force" != --force ]; then
+        fail "This update will change the major version of B2M from $old to $new. Check server settings and backward compatibility" \
+            "violations at https://github.com/totumonline/abiertum/blob/$branch/UPDATES.md"$'\n'"Use --force if you are sure about the update."
+    fi
+    # the first commit of the repository could be replaced by another one: then there is nothing to merge with
+    if ! git merge-base --is-ancestor HEAD FETCH_HEAD && git rev-parse -q --verify HEAD^ > /dev/null; then
+        fail "There are commits here that GitHub does not have: git log"
+    fi
+    git checkout -q -B "$branch" FETCH_HEAD || fail "Files of the shop are changed here: git status"
+
+    # the last restart is for parts of pages that the core keeps in its memory: they are made by the old templates
+    bin/totum unpack &&
+        sudo service totum-core restart &&
+        bin/totum schemas-update &&
+        load_shop &&
+        sudo service totum-core restart ||
+        fail "The files are new, but the update is not finished. Correct the error and run it again: bin/abiertum git-update --force"
+    echo "B2M is updated: $old -> $new"
+}
+
+case "${1:-} ${2:-}" in
+    "git-update " | "git-update --force") git_update "${2:-}" ;;
+    *) fail "Usage: bin/abiertum git-update [--force]" ;;
+esac
+# bash reads this file by parts, and the update has changed it
+exit

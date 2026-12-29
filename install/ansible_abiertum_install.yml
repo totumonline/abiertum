@@ -599,6 +599,13 @@
       regexp: '^# file_save = .*$'
       replace: 'file_save = ["interfaces", "http/seo"]'
 
+  # bin/totum git-update does not know about the shop
+  - name: Blocking the usual update in Conf.toml
+    replace:
+      path: /home/totum/totum-rust/Conf.toml
+      regexp: '^# block_update = .*$'
+      replace: 'block_update = "Use bin/abiertum git-update instead"'
+
   - name: Copy B2MTMP.license to Totum.license
     copy:
       src: "{{ playbook_dir }}/B2MTMP.license"
